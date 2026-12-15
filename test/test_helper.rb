@@ -18,3 +18,44 @@ module SpinelTestHelpers
 end
 
 Minitest::Test.include SpinelTestHelpers
+
+require "tmpdir"
+require "rubygems/package"
+require "rubygems/installer"
+
+module SpinelTestHelpers
+  FIXTURES = File.expand_path("fixtures", __dir__)
+
+  # A throwaway GEM_HOME for the block; Gem.paths and the spec cache are restored.
+  def with_gem_home
+    Dir.mktmpdir("spinel-gem-home") do |tmp|
+      dir = File.realpath(tmp)
+      saved = { "GEM_HOME" => Gem.paths.home, "GEM_PATH" => Gem.paths.path.join(File::PATH_SEPARATOR) }
+      Gem.paths = { "GEM_HOME" => dir, "GEM_PATH" => dir }
+      Gem::Specification.reset
+      begin
+        yield dir
+      ensure
+        Gem.paths = saved
+        Gem::Specification.reset
+      end
+    end
+  end
+
+  # Build test/fixtures/<name> into <gem_home>/pkg; returns the .gem path.
+  def build_fixture(name, gem_home)
+    dir = File.join(FIXTURES, name)
+    spec = Dir.chdir(dir) { Gem::Specification.load("#{name}.gemspec") }
+    pkg = File.join(gem_home, "pkg")
+    FileUtils.mkdir_p(pkg)
+    Dir.chdir(dir) { Gem::Package.build(spec, true, false, File.join(pkg, spec.file_name)) }
+    File.join(pkg, spec.file_name)
+  end
+
+  # Build and install a fixture into gem_home; returns the installed spec.
+  def install_fixture(name, gem_home)
+    spec = Gem::Installer.at(build_fixture(name, gem_home), install_dir: gem_home).install
+    Gem::Specification.reset
+    spec
+  end
+end

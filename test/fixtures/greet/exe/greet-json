@@ -1,0 +1,3 @@
+#!/usr/bin/env ruby
+require "greet"
+puts JSON.generate({ "name" => ARGV.first || "world" })
