@@ -50,4 +50,18 @@ class InstallHookTest < Minitest::Test
       assert_equal "#!", File.binread(File.join(home, "bin", "broken"), 2)
     end
   end
+def test_install_with_bindir_spins_into_that_bindir
+  skip("no spinel compiler") unless (Gem::Spinel.compiler rescue nil)
+  with_gem_home do |home|
+    shout = build_fixture("shout", home)
+    greet = build_fixture("greet", home)
+    mybin = File.join(home, "mybin")
+    out, st = gem("install", "--local", "--no-document", "--bindir", mybin, shout, greet,
+                  home: home, env: { "GEMRC" => gemrc(home, "spin_on_install: true\n") })
+    assert st.success?, out
+    assert_match(%r{spin: greet -> #{Regexp.escape(mybin)}/greet}, out)
+    refute_equal "#!", File.binread(File.join(mybin, "greet"), 2)
+    refute File.exist?(File.join(home, "bin", "greet"))
+  end
+end
 end

@@ -12,4 +12,12 @@ class RequirePathsTest < Minitest::Test
                     File.join(home, "gems", "shout-1.0.0", "lib")], paths
     end
   end
+def test_dependency_with_extensions_is_refused
+  with_gem_home do |home|
+    install_fixture("withext", home)
+    spec = install_fixture("needsext", home)
+    e = assert_raises(Gem::Spinel::Error) { Gem::Spinel.require_paths(spec) }
+    assert_match(/needsext-1.0.0 depends on withext-1.0.0, which has C extensions/, e.message)
+  end
+end
 end

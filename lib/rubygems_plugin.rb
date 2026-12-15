@@ -15,7 +15,8 @@ Gem.post_install do |installer|
 
   ui = installer.ui
   begin
-    Gem::Spinel.spin(spec) do |r|
+    Gem::Spinel.spin(spec, bindir: installer.bin_dir,
+                           name: installer.method(:formatted_program_filename)) do |r|
       if r.ok
         ui.say "spin: #{r.exe} -> #{r.path}"
       else

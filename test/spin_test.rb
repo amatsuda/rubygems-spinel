@@ -39,4 +39,49 @@ class SpinTest < Minitest::Test
       assert_match(/C extensions/, e.message)
     end
   end
+def test_symlinked_wrapper_is_replaced_not_written_through
+  with_gem_home do |home|
+    install_fixture("shout", home)
+    greet = install_fixture("greet", home)
+    bin = File.join(home, "bin", "greet")
+    source = greet.bin_file("greet")
+    before = File.read(source)
+    File.delete(bin)
+    File.symlink(source, bin)
+    assert Gem::Spinel.spin(greet).first.ok
+    refute File.symlink?(bin)
+    assert_equal before, File.read(source)
+    assert_equal "HELLO WORLD!\n", `#{bin}`
+  end
+end
+
+def test_missing_wrapper_is_a_failure_not_a_new_file
+  with_gem_home do |home|
+    install_fixture("shout", home)
+    greet = install_fixture("greet", home)
+    File.delete(File.join(home, "bin", "greet-json"))
+    results = Gem::Spinel.spin(greet)
+    json = results.find { |r| r.exe == "greet-json" }
+    refute json.ok
+    assert_match(/no wrapper at .*greet-json/, json.output)
+    refute File.exist?(File.join(home, "bin", "greet-json"))
+    assert results.find { |r| r.exe == "greet" }.ok
+  end
+end
+
+def test_bindir_and_name_format_are_honoured
+  with_gem_home do |home|
+    install_fixture("shout", home)
+    greet = install_fixture("greet", home)
+    other = File.join(home, "otherbin")
+    FileUtils.mkdir_p(other)
+    File.write(File.join(other, "greet4"), "#!/bin/sh\necho wrapper\n")
+    results = Gem::Spinel.spin(greet, bindir: other, name: ->(exe) { "#{exe}4" })
+    r = results.find { |x| x.exe == "greet" }
+    assert r.ok, r.output
+    assert_equal File.join(other, "greet4"), r.path
+    assert_equal "HELLO WORLD!\n", `#{File.join(other, "greet4")}`
+    assert_equal "#!", File.binread(File.join(home, "bin", "greet"), 2)
+  end
+end
 end

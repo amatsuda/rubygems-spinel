@@ -2,7 +2,6 @@
 
 require "rubygems"
 require "fileutils"
-require "tmpdir"
 require_relative "spinel/version"
 
 module Gem
@@ -45,6 +44,9 @@ module Gem
           next if default_gem_names.include?(dep.name)
 
           dep_spec = dep.to_spec or raise Error, "#{dep} is not installed"
+          if dep_spec.extensions.any?
+            raise Error, "#{spec.full_name} depends on #{dep_spec.full_name}, which has C extensions"
+          end
           walk.call(dep_spec)
         end
       end
@@ -67,28 +69,41 @@ module Gem
     end
 
     # Compiles every executable of +spec+ and installs each native binary over
-    # the RubyGems wrapper in the gem home's bin dir. A failed compile leaves
-    # its wrapper alone. Yields each Result as it completes; returns them all.
-    def self.spin(spec, flags: [])
+    # the RubyGems wrapper at <bindir>/<name.(exe)>: by default the gem home's
+    # bin dir and the plain executable name, which is where `gem install`
+    # without --bindir or --format-executable put it. The binary is built
+    # beside the wrapper and renamed over it, so the swap is atomic and a
+    # symlinked wrapper is replaced rather than written through. A failed
+    # compile, or a missing wrapper, leaves the bin dir as it was. Yields each
+    # Result as it completes; returns them all.
+    def self.spin(spec, flags: [], bindir: Gem.bindir(spec.base_dir), name: ->(exe) { exe })
       if spec.extensions.any?
         raise Error, "#{spec.full_name} has C extensions; Spinel cannot compile them"
       end
 
-      bindir = Gem.bindir(spec.base_dir)
       spec.executables.map do |exe|
-        wrapper = File.join(bindir, exe)
-        result = Dir.mktmpdir("spin") do |tmp|
-          out = File.join(tmp, exe)
-          ok, output = compile(spec, exe, out, flags: flags)
-          if ok
-            FileUtils.mv(out, wrapper)
-            File.chmod(0o755, wrapper)
-          end
-          Result.new(exe, wrapper, ok, output)
+        wrapper = File.join(bindir, name.call(exe))
+        result = if File.exist?(wrapper) || File.symlink?(wrapper)
+          replace(spec, exe, wrapper, flags)
+        else
+          Result.new(exe, wrapper, false, "no wrapper at #{wrapper}; nothing to replace")
         end
         yield result if block_given?
         result
       end
     end
+
+    def self.replace(spec, exe, wrapper, flags)
+      tmp = "#{wrapper}.spin#{Process.pid}"
+      ok, output = compile(spec, exe, tmp, flags: flags)
+      if ok
+        File.chmod(0o755, tmp)
+        File.rename(tmp, wrapper)
+      end
+      Result.new(exe, wrapper, ok, output)
+    ensure
+      File.delete(tmp) if File.exist?(tmp)
+    end
+    private_class_method :replace
   end
 end
