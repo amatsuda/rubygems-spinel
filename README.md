@@ -1,6 +1,6 @@
 # rubygems-spinel
 
-A RubyGems plugin that adds **`gem spin`**: compile an installed gem's
+A RubyGems plugin (and rbenv plugin) that adds **`gem spin`**: compile an installed gem's
 executables into native binaries with [Spinel](https://github.com/matz/spinel),
 Ruby's ahead-of-time compiler, and install them over the RubyGems wrapper
 scripts. With `spin_on_install: true` in your gemrc, `gem install` does it for every gem
@@ -15,11 +15,24 @@ This is an experiment. See [Status](#status) for how far real gems get.
 
 ## Install
 
+### As an rbenv plugin (recommended with rbenv)
+
+```sh
+git clone https://github.com/amatsuda/rubygems-spinel.git "$(rbenv root)/plugins/rubygems-spinel"
+```
+
+That enables `gem spin` and the install hook for every `gem` and `bundle`
+command run through rbenv, on every Ruby version, with nothing installed
+into any gem home. The hook only adds the plugin's `lib/` to `RUBYLIB`.
+
+### As a gem
+
 ```sh
 gem install rubygems-spinel
 ```
 
-or, from a checkout, put its `lib/` on the load path of the `gem` command:
+This is per Ruby version. From a checkout, put its `lib/` on the load path
+of the `gem` command instead:
 
 ```sh
 RUBYOPT=-I/path/to/rubygems-spinel/lib gem spin NAME

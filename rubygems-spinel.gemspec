@@ -13,5 +13,5 @@ Gem::Specification.new do |s|
   s.homepage = "https://github.com/amatsuda/rubygems-spinel"
   s.license = "MIT"
   s.required_ruby_version = ">= 3.3"
-  s.files = Dir["lib/**/*.rb"] + %w[README.md]
+  s.files = Dir["lib/**/*.rb", "etc/**/*"] + %w[README.md]
 end
