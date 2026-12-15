@@ -59,3 +59,21 @@ module SpinelTestHelpers
     spec
   end
 end
+
+require "rbconfig"
+require "open3"
+
+module SpinelTestHelpers
+  LIB = File.expand_path("../lib", __dir__)
+
+  # Run the real `gem` CLI against +home+ with this checkout's plugin on the
+  # load path. HOME is +home+ too, so the user's ~/.gemrc stays out of it.
+  # Returns [stdout+stderr, status].
+  def gem(*args, home:, env: {})
+    base = { "GEM_HOME" => home, "GEM_PATH" => home, "HOME" => home,
+             "RUBYOPT" => "-I#{LIB}", "GEMRC" => nil }
+    cmd = [Gem.ruby, File.join(RbConfig::CONFIG["bindir"], "gem"), *args]
+    out, status = Open3.capture2e(base.merge(env), *cmd)
+    [out, status]
+  end
+end
