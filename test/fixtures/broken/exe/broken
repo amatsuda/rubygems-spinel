@@ -1,0 +1,3 @@
+#!/usr/bin/env ruby
+require "no_such_feature_xyz"
+puts "unreachable"
