@@ -3,7 +3,7 @@
 A RubyGems plugin that adds **`gem spin`**: compile an installed gem's
 executables into native binaries with [Spinel](https://github.com/matz/spinel),
 Ruby's ahead-of-time compiler, and install them over the RubyGems wrapper
-scripts. With `spin: true` in your gemrc, `gem install` does it for every gem
+scripts. With `spin_on_install: true` in your gemrc, `gem install` does it for every gem
 it installs.
 
 Spinel compiles whole programs, so a gem turns into a binary only where it is
@@ -32,9 +32,9 @@ runs `$SPINEL` when that is set, otherwise `spinel` on your PATH.
 ## Usage
 
 ```sh
-gem install cowsay
-gem spin cowsay
-#=> spin: cowsay -> /Users/you/.gem/ruby/4.1.0/bin/cowsay
+gem install my-command
+gem spin my-command
+#=> spin: my-command -> /Users/you/.gem/ruby/4.1.0/bin/my-command
 ```
 
 ```
@@ -56,45 +56,48 @@ A compile that fails prints Spinel's output and leaves that wrapper as it
 was; `gem spin` then exits 1. To get a wrapper back after a successful spin:
 
 ```sh
-gem pristine GEM
+gem pristine --only-executables GEM
 ```
+
+(`--only-executables` rewrites just the wrappers. A plain `gem pristine`
+reinstalls the gem, which needs the cached `.gem` file and, with the
+install hook on, compiles the binary right back.)
+
+### Updates and reinstalls
+
+RubyGems writes a fresh wrapper whenever it installs a version of the gem,
+so `gem update GEM` or `gem install GEM -v NEW` undoes a spin: the new
+version has Ruby wrappers until you `gem spin` it again, or until the
+install hook below does.
+
+When the bin dir is Ruby's own (`Gem.default_bindir`, the usual case with
+rbenv or asdf), RubyGems first notices that the file there is not a wrapper
+it wrote and asks `Overwrite the executable?`; without a terminal the answer
+is no and the install fails. Answer yes, pass `--force`, or run
+`gem pristine --only-executables GEM` first. In any other bin dir the
+binary is replaced without asking.
 
 ### On `gem install`
 
 ```yaml
 # ~/.gemrc
-spin: true
+spin_on_install: true
 ```
 
-Now every `gem install` compiles the executables of each gem it installs.
+Now every `gem install` compiles the executables of each gem it installs,
+into the bin dir it installs them to (`--bindir` and `--format-executable`
+are honoured), and an update re-spins the new version.
 It is opt-in because a failure is only a warning: the gem is installed
 either way, with its Ruby wrappers, and the output says what Spinel refused.
 
 ## Limits
 
-- Gems with C extensions are refused up front.
+- Gems with C extensions are refused up front, and so is a gem whose
+  dependency has one.
 - Dependencies must already be installed; `gem spin` does not fetch.
 - Whatever Spinel cannot compile, `gem spin` cannot either. Spinel's
   [limitations](https://github.com/matz/spinel/blob/master/docs/limitations.md)
   apply to the gem and to everything it requires.
-
-## Status
-
-Tried on 2026-12-15 against Spinel 2026.11.29+7048 (8f331858e3), Ruby 4.1,
-RubyGems 4.1.1:
-
-| gem | result |
-|-----|--------|
-| cowsay 0.3.0 | **compiles** (8 s, 1.9 MB binary); at run time it stops on a computed `require` in `cowsay/character.rb`, which Spinel cannot resolve statically |
-| rake 13.4.2 | refused: `Pathname` used without `require "pathname"` |
-| gist 6.1.0 | refused: `Object#extend`, `IO.popen`, a dynamic constant lookup |
-| lolcat 100.0.1 | refused: its dependency optimist requires `open-uri`, which Spinel does not provide |
-| kramdown 2.6.1 | refused: a computed `require` in `bin/kramdown` may reload the entry file |
-| asciidoctor 2.0.26 | refused: a load-order case Spinel's load model does not take yet |
-
-So the plumbing works, and what a gem meets is Spinel's own compatibility
-surface. The test suite's fixture gem (an executable, a dependency, and a
-default-gem dependency) compiles and runs.
 
 ## Development
 

@@ -26,12 +26,13 @@ class Gem::Commands::SpinCommand < Gem::Command
       RubyGems wrapper script, so the command on your PATH becomes native.
       The gem and its installed dependencies are compiled in as source.
 
-      The compiler is $SPINEL, or `spinel` on PATH. A failed compile leaves
-      the wrapper as it was and prints Spinel's output; `gem pristine GEM`
-      restores a replaced wrapper.
-
-      With `spin: true` in ~/.gemrc, `gem install` does the same for every
-      gem it installs.
+      The compiler is $SPINEL, or `spinel` on PATH. Flags after `--` go to it.
+      A failed compile leaves the wrapper as it was and prints Spinel's output;
+      `gem pristine --only-executables GEM` restores a replaced wrapper, and
+      installing another version of the gem writes a fresh wrapper too.
+      
+      With `spin_on_install: true` in ~/.gemrc, `gem install` does the same for
+      every gem it installs.
     DESC
   end
 
