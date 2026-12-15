@@ -3,12 +3,6 @@
 require_relative "test_helper"
 
 class InstallHookTest < Minitest::Test
-  def gemrc(home, content)
-    path = File.join(home, "gemrc")
-    File.write(path, content)
-    path
-  end
-
   def install_fixtures(home, env)
     shout = build_fixture("shout", home)
     greet = build_fixture("greet", home)
@@ -18,7 +12,7 @@ class InstallHookTest < Minitest::Test
   def test_install_with_spin_true_produces_native_binary
     skip("no spinel compiler") unless (Gem::Spinel.compiler rescue nil)
     with_gem_home do |home|
-      out, st = install_fixtures(home, "GEMRC" => gemrc(home, "spin: true\n"))
+      out, st = install_fixtures(home, "GEMRC" => gemrc(home, "spin_on_install: true\n"))
       assert st.success?, out
       assert_match(%r{spin: greet -> .*/bin/greet}, out)
       refute_equal "#!", File.binread(File.join(home, "bin", "greet"), 2)
@@ -37,7 +31,7 @@ class InstallHookTest < Minitest::Test
 
   def test_missing_compiler_warns_but_installs
     with_gem_home do |home|
-      env = { "GEMRC" => gemrc(home, "spin: true\n"), "SPINEL" => "/nonexistent/spinel" }
+      env = { "GEMRC" => gemrc(home, "spin_on_install: true\n"), "SPINEL" => "/nonexistent/spinel" }
       out, st = install_fixtures(home, env)
       assert st.success?, out
       assert_match(%r{spin: SPINEL=/nonexistent/spinel is not an executable}, out)
@@ -50,7 +44,7 @@ class InstallHookTest < Minitest::Test
     with_gem_home do |home|
       broken = build_fixture("broken", home)
       out, st = gem("install", "--local", "--no-document", broken,
-                    home: home, env: { "GEMRC" => gemrc(home, "spin: true\n") })
+                    home: home, env: { "GEMRC" => gemrc(home, "spin_on_install: true\n") })
       assert st.success?, out
       assert_match(/spin: broken failed/, out)
       assert_equal "#!", File.binread(File.join(home, "bin", "broken"), 2)

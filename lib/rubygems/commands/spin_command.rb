@@ -5,12 +5,8 @@ require "rubygems/spinel"
 
 # gem spin GEM [VERSION] [-- SPINEL_FLAGS]
 class Gem::Commands::SpinCommand < Gem::Command
-  # Flags after `--`, passed to the spinel compiler as they are.
-  attr_reader :spinel_flags
-
   def initialize
     super "spin", "Compile a gem's executables with Spinel and install them as native binaries"
-    @spinel_flags = []
   end
 
   def arguments # :nodoc:
@@ -39,15 +35,11 @@ class Gem::Commands::SpinCommand < Gem::Command
     DESC
   end
 
-  def handle_options(args)
-    args = args.dup
-    if (i = args.index("--"))
-      @spinel_flags = args[(i + 1)..]
-      args = args[0...i]
-    else
-      @spinel_flags = []
-    end
-    super(args)
+  # Flags after `--`, passed to the spinel compiler as they are. RubyGems
+  # cuts them off before the command sees its arguments and hands them over
+  # as the build args.
+  def spinel_flags
+    Array(options[:build_args])
   end
 
   def execute

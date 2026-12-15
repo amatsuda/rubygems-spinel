@@ -77,3 +77,20 @@ module SpinelTestHelpers
     [out, status]
   end
 end
+
+module SpinelTestHelpers
+  # A stand-in compiler that prints its arguments and fails, for tests about
+  # what reaches the compiler rather than what it produces.
+  def fake_spinel(home)
+    path = File.join(home, "fake-spinel")
+    File.write(path, "#!/bin/sh\necho \"fake-spinel $*\"\nexit 1\n")
+    File.chmod(0o755, path)
+    path
+  end
+
+  def gemrc(home, content)
+    path = File.join(home, "gemrc")
+    File.write(path, content)
+    path
+  end
+end

@@ -5,10 +5,10 @@ require "rubygems/commands/spin_command"
 
 Gem::CommandManager.instance.register_command :spin
 
-# With `spin: true` in a gemrc, every installed gem's executables are compiled
+# With `spin_on_install: true` in a gemrc, every installed gem's executables are compiled
 # with Spinel. A failure of any kind is a warning: the install itself stands.
 Gem.post_install do |installer|
-  next true unless Gem.configuration[:spin]
+  next true unless Gem.configuration[:spin_on_install]
 
   spec = installer.spec
   next true if spec.executables.empty?
