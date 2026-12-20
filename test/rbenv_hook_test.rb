@@ -23,6 +23,15 @@ class RbenvHookTest < Minitest::Test
     assert_equal [LIB, "/other"], rubylib_after_sourcing(1, initial: "#{LIB}:/other").split(":")
   end
 
+  # Bundler, and anything else calling Gem.load_env_plugins, loads the plugin found on
+  # RUBYLIB before rubygems/command_manager has been required.
+  def test_plugin_loads_outside_the_gem_command
+    out, st = Open3.capture2e({ "RUBYLIB" => LIB, "RUBYOPT" => nil }, RbConfig.ruby, "-e",
+                              'Gem.load_env_plugins; print Gem::CommandManager.instance.command_names.include?("spin")')
+    assert st.success?, out
+    assert_equal "true", out
+  end
+
   def test_rbenv_exec_gem_sees_the_spin_command
     rbenv = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { |d| File.join(d, "rbenv") }.find { |p| File.executable?(p) }
     skip("no rbenv") unless rbenv

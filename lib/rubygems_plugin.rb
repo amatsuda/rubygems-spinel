@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "rubygems/command_manager"
 require "rubygems/spinel"
 require "rubygems/commands/spin_command"
 
